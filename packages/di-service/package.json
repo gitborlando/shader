@@ -1,0 +1,17 @@
+{
+  "name": "@shader/di-service",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@shader/toolkit": "workspace:*",
+    "first-di": "^3.4.16"
+  }
+}

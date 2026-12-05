@@ -1,0 +1,50 @@
+@layer floor, theme, base, components, local-components, utilities;
+
+@import './styles/misc.css';
+@import './styles/tokens.css';
+
+@layer floor {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    user-select: none;
+    font-family: inherit;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    user-select: text;
+  }
+  *::selection {
+    background-color: var(--color);
+    color: white;
+  }
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: white;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+body {
+  font-family: var(--font-sans);
+}
