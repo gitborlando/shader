@@ -1,15 +1,44 @@
+import type { BasePreset } from 'src/studio/shader-params'
+import { Btn } from 'src/view/component/primitive/btn'
+import { useStudioServices } from 'src/view/hooks/use-services'
 import { ScrollArea } from 'src/view/component/control/scroll-area'
 
-export const LeftPanelComp = ({ className }: { className: string }) => (
-  <aside className={cx(className, cls())} aria-label='场景'>
-    <G vertical='auto minmax(0, 1fr)'>
-      <h2 className={cls('title')}>场景</h2>
-      <ScrollArea orientation='vertical'>
-        <p className={cls('empty')}>暂无场景列表</p>
-      </ScrollArea>
-    </G>
-  </aside>
-)
+const materials: { value: BasePreset; label: string }[] = [
+  { value: 'silver-shell', label: '银月贝壳' },
+  { value: 'white', label: '白卡' },
+  { value: 'clear', label: '透明卡' },
+  { value: 'lenticular', label: '光栅变画' },
+]
+
+export const LeftPanelComp = observer(({ className }: { className: string }) => {
+  const { shaderParams } = useStudioServices()
+  return (
+    <aside className={cx(className, cls())} aria-label='底材'>
+      <G vertical='auto minmax(0, 1fr)'>
+        <h2 className={cls('title')}>底材</h2>
+        <ScrollArea orientation='vertical'>
+          <G
+            horizontal='repeat(2, minmax(0, 1fr))'
+            gap='var(--space-xs)'
+            className={cls('choices')}>
+            {materials.map(({ value, label }) => (
+              <Btn
+                key={value}
+                size='xs'
+                active={shaderParams.basePreset === value}
+                aria-pressed={shaderParams.basePreset === value}
+                onClick={() => {
+                  shaderParams.basePreset = value
+                }}>
+                {label}
+              </Btn>
+            ))}
+          </G>
+        </ScrollArea>
+      </G>
+    </aside>
+  )
+})
 
 const cls = classes(css`
   @layer local-components {
@@ -20,11 +49,9 @@ const cls = classes(css`
       font-size: var(--font-size-md);
       font-weight: var(--font-weight-heading);
     }
-    &-empty {
-      padding: var(--space-2xl) var(--space-md);
-      color: var(--text-muted);
-      font-size: var(--font-size-sm);
-      text-align: center;
+    &-choices {
+      height: auto;
+      padding: var(--space-xs);
     }
   }
 `)

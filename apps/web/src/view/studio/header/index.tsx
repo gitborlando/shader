@@ -3,21 +3,26 @@ import {
   Crosshair,
   FlaskConical,
   Menu as MenuIcon,
-  Pause,
-  Play,
   RotateCcw,
   Settings,
 } from 'lucide-react'
-import { Fragment } from 'react'
+import { Suspense } from 'react'
 import { EditableText } from 'src/view/component/control/editable-text'
 import { Menu } from 'src/view/component/control/menu'
 import { Switch } from 'src/view/component/control/switch'
 import { Btn } from 'src/view/component/primitive/btn'
-import { Divider } from 'src/view/component/primitive/divider'
 import { Lucide } from 'src/view/component/primitive/lucide'
 import { useStudioServices } from 'src/view/hooks/use-services'
 import { StudioPanel } from 'src/view/studio/common/studio-panel'
 import { useStudioMenu } from 'src/view/studio/common/use-studio-menu'
+
+const MobilePreviewComp = isDEV
+  ? lazy(() =>
+      import('src/view/studio/header/mobile-preview').then(
+        ({ MobilePreviewComp }) => ({ default: MobilePreviewComp }),
+      ),
+    )
+  : undefined
 
 export const StudioHeaderComp = observer(() => {
   const { scene, setting, shaderParams } = useStudioServices()
@@ -27,17 +32,11 @@ export const StudioHeaderComp = observer(() => {
   const navigate = useNavigate()
   const actions = [
     {
-      id: 'playback',
-      label: shaderParams.playing ? '暂停' : '播放',
-      onClick: shaderParams.togglePlayback,
-      icon: shaderParams.playing ? Pause : Play,
-      active: shaderParams.playing,
-    },
-    {
-      id: 'time',
-      label: '重置时间',
+      id: 'rotate',
+      label: '自动旋转',
       icon: RotateCcw,
-      onClick: shaderParams.resetTime,
+      onClick: shaderParams.toggleAutoRotate,
+      active: shaderParams.autoRotate,
     },
     { id: 'camera', label: '重置相机', icon: Crosshair, onClick: scene.resetCamera },
     {
@@ -73,18 +72,16 @@ export const StudioHeaderComp = observer(() => {
         />
       </G>
       <G horizontal gap='var(--space-xs)' ai='center' fit>
-        {actions.map(({ id, label, icon, active, onClick }, index) => (
-          <Fragment key={id}>
-            {index === 2 && <Divider orientation='vertical' />}
-            <Btn
-              size='sm'
-              active={active}
-              aria-label={label}
-              title={label}
-              icon={<Lucide icon={icon} />}
-              onClick={onClick}
-            />
-          </Fragment>
+        {actions.map(({ id, label, icon, active, onClick }) => (
+          <Btn
+            key={id}
+            size='sm'
+            active={active}
+            aria-label={label}
+            title={label}
+            icon={<Lucide icon={icon} />}
+            onClick={onClick}
+          />
         ))}
       </G>
       <G horizontal jc='end' ai='center' gap='var(--space-xs)'>
@@ -96,6 +93,11 @@ export const StudioHeaderComp = observer(() => {
             icon={<Lucide icon={FlaskConical} />}
             onClick={() => navigate('/ui-kit')}
           />
+        )}
+        {MobilePreviewComp && (
+          <Suspense fallback={null}>
+            <MobilePreviewComp />
+          </Suspense>
         )}
         <Btn
           size='sm'

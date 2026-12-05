@@ -6,6 +6,13 @@ import { ContextMenuComp, ContextMenuContext } from 'src/view/features/context-m
 import { useGlobalServices } from 'src/view/hooks/use-services'
 import { StudioComp } from 'src/view/studio'
 
+const MobilePreviewPage = isDEV
+  ? lazy(() =>
+      import('src/view/pages/mobile-preview').then(({ MobilePreviewPage }) => ({
+        default: MobilePreviewPage,
+      })),
+    )
+  : undefined
 const UiKitPage = isDEV ? lazy(() => import('src/view/pages/ui-kit')) : undefined
 
 export const AppComp = () => {
@@ -17,6 +24,9 @@ export const AppComp = () => {
         <Suspense fallback={null}>
           <Routes>
             <Route path='/' element={<StudioComp />} />
+            {MobilePreviewPage && (
+              <Route path='/preview' element={<MobilePreviewPage />} />
+            )}
             {UiKitPage && <Route path='/ui-kit' element={<UiKitPage />} />}
             <Route path='*' element={<Navigate to='/' replace />} />
           </Routes>
