@@ -4,6 +4,8 @@ import {
   FlaskConical,
   Menu as MenuIcon,
   RotateCcw,
+  Sparkles,
+  Globe,
   Settings,
 } from 'lucide-react'
 import { Suspense } from 'react'
@@ -11,6 +13,7 @@ import { EditableText } from 'src/view/component/control/editable-text'
 import { Menu } from 'src/view/component/control/menu'
 import { Switch } from 'src/view/component/control/switch'
 import { Btn } from 'src/view/component/primitive/btn'
+import { Divider } from 'src/view/component/primitive/divider'
 import { Lucide } from 'src/view/component/primitive/lucide'
 import { useStudioServices } from 'src/view/hooks/use-services'
 import { StudioPanel } from 'src/view/studio/common/studio-panel'
@@ -46,70 +49,92 @@ export const StudioHeaderComp = observer(() => {
       icon: Box,
       active: shaderParams.wireframe,
     },
+    {
+      id: 'path-tracing',
+      label: '路径追踪',
+      icon: Sparkles,
+      onClick: scene.togglePathTracing,
+      active: scene.pathTracing,
+    },
+    {
+      id: 'environment-background',
+      label: '环境背景',
+      icon: Globe,
+      onClick: scene.toggleEnvBackground,
+      active: scene.showEnvBackground,
+    },
   ]
 
   return (
-    <G horizontal='minmax(0, 1fr) auto minmax(0, 1fr)' ai='center' className={cls()}>
-      <G horizontal='auto minmax(0, 1fr)' ai='center' gap='var(--space-md)'>
-        <Menu menus={menus}>
+    <>
+      <G
+        horizontal='auto auto auto auto auto'
+        ai='center'
+        gap='var(--space-xs)'
+        className={cls()}>
+        <G horizontal='auto auto' ai='center' gap='var(--space-xs)' fit>
+          <Menu menus={menus}>
+            <Btn
+              size='sm'
+              aria-label='命令'
+              title='命令'
+              icon={<Lucide icon={MenuIcon} />}
+            />
+          </Menu>
+          <EditableText
+            className={cls('name')}
+            editing={editing}
+            value={shaderParams.projectName || '未命名 Shader'}
+            onDoubleClick={() => setEditing(true)}
+            onCancel={() => setEditing(false)}
+            onCommit={(value) => {
+              shaderParams.projectName = value.trim()
+              setEditing(false)
+            }}
+          />
+        </G>
+        <Divider orientation='vertical' length={16} space={0} />
+        <G horizontal gap='var(--space-xs)' ai='center' fit>
+          {actions.map(({ id, label, icon, active, onClick }) => (
+            <Btn
+              key={id}
+              size='sm'
+              active={active}
+              aria-label={label}
+              title={label}
+              icon={<Lucide icon={icon} />}
+              onClick={onClick}
+            />
+          ))}
+        </G>
+        <Divider orientation='vertical' length={16} space={0} />
+        <G horizontal ai='center' gap='var(--space-xs)' fit>
+          {isDEV && setting.devMode && (
+            <Btn
+              size='sm'
+              aria-label='组件预览'
+              title='组件预览'
+              icon={<Lucide icon={FlaskConical} />}
+              onClick={() => navigate('/ui-kit')}
+            />
+          )}
+          {MobilePreviewComp && (
+            <Suspense fallback={null}>
+              <MobilePreviewComp />
+            </Suspense>
+          )}
           <Btn
             size='sm'
-            aria-label='命令'
-            title='命令'
-            icon={<Lucide icon={MenuIcon} />}
+            active={showSettings}
+            aria-label='设置'
+            title='设置'
+            icon={<Lucide icon={Settings} />}
+            onClick={() => setShowSettings(!showSettings)}
           />
-        </Menu>
-        <EditableText
-          className={cls('name')}
-          editing={editing}
-          value={shaderParams.projectName || '未命名 Shader'}
-          onDoubleClick={() => setEditing(true)}
-          onCancel={() => setEditing(false)}
-          onCommit={(value) => {
-            shaderParams.projectName = value.trim()
-            setEditing(false)
-          }}
-        />
-      </G>
-      <G horizontal gap='var(--space-xs)' ai='center' fit>
-        {actions.map(({ id, label, icon, active, onClick }) => (
-          <Btn
-            key={id}
-            size='sm'
-            active={active}
-            aria-label={label}
-            title={label}
-            icon={<Lucide icon={icon} />}
-            onClick={onClick}
-          />
-        ))}
-      </G>
-      <G horizontal jc='end' ai='center' gap='var(--space-xs)'>
-        {isDEV && setting.devMode && (
-          <Btn
-            size='sm'
-            aria-label='组件预览'
-            title='组件预览'
-            icon={<Lucide icon={FlaskConical} />}
-            onClick={() => navigate('/ui-kit')}
-          />
-        )}
-        {MobilePreviewComp && (
-          <Suspense fallback={null}>
-            <MobilePreviewComp />
-          </Suspense>
-        )}
-        <Btn
-          size='sm'
-          active={showSettings}
-          aria-label='设置'
-          title='设置'
-          icon={<Lucide icon={Settings} />}
-          onClick={() => setShowSettings(!showSettings)}
-        />
+        </G>
       </G>
       <SettingsPanelComp show={showSettings} onShow={setShowSettings} />
-    </G>
+    </>
   )
 })
 
@@ -157,7 +182,8 @@ const SettingsPanelComp = observer(
 
 const cls = classes(css`
   @layer local-components {
-    padding-inline: var(--space-md);
+    width: fit-content;
+    padding-inline: var(--space-xs);
     @media (max-width: 440px) {
       &-name {
         display: none;
@@ -165,6 +191,7 @@ const cls = classes(css`
     }
     &-name {
       min-width: 0;
+      max-width: var(--studio-header-name-max-width);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

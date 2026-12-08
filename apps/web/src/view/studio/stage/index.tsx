@@ -1,17 +1,16 @@
-import {
-  Environment,
-  Grid as SceneGrid,
-  Lightformer,
-  OrbitControls,
-} from '@react-three/drei'
+import { ContactShadows, Grid as SceneGrid, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useContextMenu } from 'src/view/features/context-menu'
 import { useStudioServices } from 'src/view/hooks/use-services'
 import { useStudioMenu } from 'src/view/studio/common/use-studio-menu'
+import { backgrounds } from 'src/view/studio/stage/backgrounds'
 import { CardMeshComp } from 'src/view/studio/stage/card-mesh'
+import { SceneEnvironmentComp } from 'src/view/studio/stage/scene-environment'
+import { PathTracerComp, pathTracerSample } from 'src/view/studio/stage/path-tracer'
 
 const cameraPosition: [number, number, number] = [0, 0.2, 3.6]
-const backgrounds = { light: '#f3f4f6', dark: '#242730', black: '#000000' }
+const floorY = -1.25
+const foilShadowScale: [number, number] = [3, 0.9]
 
 export const StageComp = observer(() => {
   const { setting } = useStudioServices()
@@ -26,6 +25,7 @@ export const StageComp = observer(() => {
       }}>
       <SceneCanvasComp />
       {setting.showFPS && <FPSComp />}
+      <PathTracerStatusComp />
     </G>
   )
 })
@@ -43,7 +43,8 @@ export const SceneCanvasComp = observer(
         key={String(setting.antialias)}
         gl={{ antialias: setting.antialias }}
         dpr={[1, setting.dpr]}
-        camera={{ position, fov: 45 }}>
+        camera={{ position, fov: 45 }}
+        style={{ userSelect: 'none', touchAction: 'none' }}>
         <SceneContentComp />
       </Canvas>
     )
@@ -62,30 +63,31 @@ const SceneContentComp = observer(() => {
       <OrbitControls
         ref={controls}
         enableDamping
-        autoRotate={shaderParams.autoRotate}
+        enableRotate={false}
+        enablePan={false}
+        enableZoom
       />
       {scene.showGrid && (
-        <SceneGrid position={[0, -1.25, 0]} args={[10, 10]} fadeDistance={14} />
+        <SceneGrid position={[0, floorY, 0]} args={[10, 10]} fadeDistance={14} />
       )}
       {scene.showAxes && <axesHelper args={[2]} />}
-      <Environment resolution={256}>
-        <Lightformer intensity={3} position={[-3, 2, 4]} scale={[2, 5, 1]} />
-        <Lightformer
-          intensity={2}
-          position={[3, -1, 3]}
-          rotation={[0, -0.5, 0]}
-          scale={[1, 5, 1]}
-        />
-        <Lightformer
-          intensity={2}
-          position={[0, 2, -4]}
-          rotation={[0, Math.PI, 0]}
-          scale={[5, 3, 1]}
-        />
-      </Environment>
+      <SceneEnvironmentComp />
       <ambientLight intensity={0.55} />
       <directionalLight position={[2, 3, 4]} intensity={1.1} />
       <CardMeshComp />
+      <PathTracerComp />
+      {shaderParams.basePreset === 'silver-shell' &&
+        scene.background !== 'black' && (
+          <ContactShadows
+            position={[0, floorY + 0.002, 0]}
+            opacity={scene.background === 'light' ? 0.25 : 0.18}
+            scale={foilShadowScale}
+            blur={2.8}
+            far={2.7}
+            resolution={256}
+            frames={1}
+          />
+        )}
     </>
   )
 })
@@ -116,6 +118,29 @@ const FPSComp = () => {
   )
 }
 
+const PathTracerStatusComp = observer(() => {
+  const { scene } = useStudioServices()
+  const enabled = scene.pathTracing
+  const sampleLabel = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!enabled) return
+    let frame = 0
+    const tick = () => {
+      if (sampleLabel.current)
+        sampleLabel.current.innerText = String(pathTracerSample.current)
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [enabled])
+  if (!enabled) return null
+  return (
+    <output className={cls('path-tracer-status')}>
+      路径追踪 · <span ref={sampleLabel}>0</span> / {scene.pathTracerMaxSamples} spp
+    </output>
+  )
+})
+
 const cls = classes(css`
   @layer local-components {
     position: absolute;
@@ -126,6 +151,19 @@ const cls = classes(css`
       top: var(--studio-panel-top);
       left: 50%;
       transform: translateX(-50%);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-secondary);
+      font-size: var(--font-size-xs);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    &-path-tracer-status {
+      position: absolute;
+      top: var(--studio-panel-top);
+      left: calc(50% + 86px);
       padding: var(--space-xs) var(--space-md);
       border-radius: var(--radius-sm);
       background: var(--bg-surface);

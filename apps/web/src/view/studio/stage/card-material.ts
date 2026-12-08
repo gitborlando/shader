@@ -22,6 +22,7 @@ export const createCardMaterial = (
     useInk: { value: true },
     invertInk: { value: false },
     cardBase: { value: 0 },
+    isSilverShell: { value: false },
     foilRepeat: { value: 1 },
     cardAspect: { value: 54 / 86 },
     rainbowStrength: { value: 0.35 },
@@ -52,17 +53,43 @@ export const createCardMaterial = (
       uniform sampler2D shellMap, foilMap, userMap, inkMap;
       uniform bool hasUserMap, hasInkMap, inkUseAlpha, useInk, invertInk;
       uniform int cardBase;
+      uniform bool isSilverShell;
       uniform float foilRepeat, cardAspect, rainbowStrength, rainbowThreshold;
+
+      float foilHash(vec2 p) {
+        vec3 q = fract(p.xyx * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+      }
+
+      float foilGrain(vec2 p) {
+        vec2 cell = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(foilHash(cell), foilHash(cell + vec2(1.0, 0.0)), f.x),
+          mix(foilHash(cell + vec2(0.0, 1.0)), foilHash(cell + 1.0), f.x), f.y
+        ) - 0.5;
+      }
     ` +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
           `
-        vec2 foilUv = fract(vec2(vCardUv.x * cardAspect, vCardUv.y) * foilRepeat);
+        vec2 cardUv = vec2(vCardUv.x * cardAspect, vCardUv.y);
+        vec2 foilUv = fract(cardUv * foilRepeat);
         vec4 artwork = hasUserMap ? texture2D(userMap, vCardUv) : vec4(1.0, 1.0, 1.0, 0.0);
         float phase = 0.0;
         float lensSlope = 0.0;
         float ink = 0.0;
+        vec2 shellGrain = vec2(0.0);
+        if (isSilverShell) {
+          vec2 grainUv = cardUv * 440.0;
+          vec2 footprint = fwidth(grainUv);
+          // Fade the rolling grain before it becomes visible as pixel noise.
+          float grainFade = 1.0 - smoothstep(0.55, 1.55, max(footprint.x, footprint.y));
+          shellGrain = vec2(foilGrain(grainUv), foilGrain(grainUv + 19.3)) * grainFade;
+        }
         if (cardBase == 3) {
           vec3 viewDirection = normalize(vLocalViewDir);
           float tilt = lenticularAxis == 0 ? viewDirection.x : viewDirection.y;
@@ -85,6 +112,10 @@ export const createCardMaterial = (
         vec3 substrate = vec3(1.0);
         if (cardBase == 0) {
           substrate = texture2D(shellMap, foilUv).rgb;
+          if (isSilverShell) {
+            float shellTone = dot(substrate, vec3(0.2126, 0.7152, 0.0722));
+            substrate = vec3(0.94, 0.96, 0.98) * mix(0.91, 1.0, shellTone);
+          }
         }
         vec3 printed = mix(vec3(1.0), artwork.rgb, artwork.a);
         diffuseColor.rgb = mix(substrate * printed, printed, ink);
@@ -104,8 +135,11 @@ export const createCardMaterial = (
           `
         #include <roughnessmap_fragment>
         if (cardBase == 0) {
-          float shellRough = mix(0.06, 0.55, texture2D(foilMap, foilUv).r);
-          roughnessFactor = mix(clamp(roughnessFactor * 0.4 + shellRough * 0.8, 0.05, 0.85), 0.72, ink);
+          float foil = texture2D(foilMap, foilUv).r;
+          float mappedRoughness = isSilverShell
+             ? clamp(roughnessFactor + (foil - 0.5) * 0.045 + shellGrain.x * 0.025, 0.05, 1.0)
+            : clamp(roughnessFactor * 0.4 + mix(0.06, 0.55, foil) * 0.8, 0.05, 0.85);
+          roughnessFactor = mix(mappedRoughness, 0.72, ink);
         } else if (cardBase == 3) {
           roughnessFactor = min(roughnessFactor, 0.18);
         } else {
@@ -150,8 +184,15 @@ export const createCardMaterial = (
           '#include <normal_fragment_maps>',
           `
         #ifdef USE_NORMALMAP_TANGENTSPACE
-          vec3 mapN = texture2D(normalMap, foilUv).xyz * 2.0 - 1.0;
-          mapN.xy *= normalScale * (cardBase == 0 ? 1.0 - ink : 0.0);
+           vec3 mapN = texture2D(normalMap, foilUv).xyz * 2.0 - 1.0;
+           if (isSilverShell) {
+             vec2 foilWave = vec2(
+               sin(dot(cardUv, vec2(13.0, 7.0)) + 0.7),
+               sin(dot(cardUv, vec2(-9.0, 16.0)) + 1.6)
+             );
+             mapN.xy = mapN.xy * 0.14 + foilWave * 0.075 + shellGrain * 0.055;
+           }
+           mapN.xy *= normalScale * (cardBase == 0 ? 1.0 - ink : 0.0);
           if (cardBase == 3) {
             mapN = lenticularAxis == 0 ? vec3(lensSlope, 0.0, 1.0) : vec3(0.0, lensSlope, 1.0);
           }

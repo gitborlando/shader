@@ -49,11 +49,13 @@ const PreviewQrComp = () => {
         if (signal.aborted) return
         setIps(ips)
         setIp((selected) => (ips.includes(selected) ? selected : ips[0]))
-        const { background, showGrid, showAxes } = scene
         const snapshot = await shaderParams.exportSnapshot({
-          background,
-          showGrid,
-          showAxes,
+          background: scene.background,
+          showGrid: scene.showGrid,
+          showAxes: scene.showAxes,
+          pathTracing: scene.pathTracing,
+          pathTracerMaxSamples: scene.pathTracerMaxSamples,
+          showEnvBackground: scene.showEnvBackground,
         })
         if (signal.aborted) return
         const response = await fetch('/__preview/snapshot', {

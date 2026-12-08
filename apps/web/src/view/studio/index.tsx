@@ -45,21 +45,25 @@ const cls = classes(css`
       border: var(--border-width) solid var(--border-color);
       border-radius: var(--radius-panel);
       background: var(--bg-surface);
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--shadow-panel);
     }
     &-header {
-      inset: var(--studio-gap) var(--studio-gap) auto;
-      width: auto;
+      top: var(--studio-gap);
+      left: 50%;
+      z-index: calc(var(--z-studio-ui) + 1);
+      width: fit-content;
+      max-width: calc(100vw - 2 * var(--studio-gap));
       height: var(--studio-header-height);
+      transform: translateX(-50%);
     }
     &-left {
-      top: var(--studio-panel-top);
+      top: var(--studio-gap);
       left: var(--studio-gap);
       width: var(--studio-left-width);
       height: var(--studio-left-height);
     }
     &-right {
-      top: var(--studio-panel-top);
+      top: var(--studio-gap);
       right: var(--studio-gap);
       bottom: var(--studio-gap);
       width: var(--studio-right-width);

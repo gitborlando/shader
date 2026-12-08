@@ -1,5 +1,6 @@
 import { GripHorizontal, Upload, X } from 'lucide-react'
-import type { PrintMap } from 'src/studio/shader-params'
+import { pathTracerSampleOptions } from 'src/studio/scene'
+import { isFoilPreset, type PrintMap } from 'src/studio/shader-params'
 import { InputNum } from 'src/view/component/control/input-num'
 import { ScrollArea } from 'src/view/component/control/scroll-area'
 import { Segments } from 'src/view/component/control/segments'
@@ -13,6 +14,7 @@ import { SectionComp } from 'src/view/studio/right-panel/section'
 const opticalFinish = [
   { key: 'clearcoat', label: '覆膜清漆', min: 0, max: 1, step: 0.01 },
   { key: 'envIntensity', label: '环境光强度', min: 0, max: 4, step: 0.05 },
+  { key: 'envRotation', label: 'HDR 旋转 (°)', min: 0, max: 360, step: 1 },
 ] as const
 const lenticularFinish = [
   { key: 'lenticularLines', label: '条纹密度', min: 40, max: 300, step: 1 },
@@ -35,6 +37,10 @@ const size = [
   { key: 'cornerRadius', label: '圆角 (mm)', min: 0, max: 15, step: 0.1 },
   { key: 'thickness', label: '厚度 (mm)', min: 0.1, max: 3, step: 0.1 },
 ] as const
+const sampleOptions = pathTracerSampleOptions.map((samples) => ({
+  value: String(samples),
+  label: String(samples),
+}))
 
 export const RightPanelComp = observer(({ className }: { className: string }) => {
   const { scene, shaderParams: params } = useStudioServices()
@@ -72,7 +78,13 @@ export const RightPanelComp = observer(({ className }: { className: string }) =>
             </>
           )}
         </SectionComp>
-        <SectionComp title='工艺质感'>
+        <SectionComp
+          title='工艺质感'
+          action={
+            <Btn size='xs' variant='outline' onClick={params.resetParams}>
+              恢复默认
+            </Btn>
+          }>
           {lenticular && (
             <Segments
               size='sm'
@@ -98,7 +110,7 @@ export const RightPanelComp = observer(({ className }: { className: string }) =>
               }}
             />
           ))}
-          {params.basePreset === 'silver-shell' &&
+          {isFoilPreset(params.basePreset) &&
             rainbowFinish.map(({ key, ...range }) => (
               <ParameterComp
                 key={key}
@@ -142,6 +154,19 @@ export const RightPanelComp = observer(({ className }: { className: string }) =>
             checked={scene.showGrid}
             onChange={scene.toggleGrid}
           />
+          {scene.pathTracing && (
+            <G gap='var(--space-xs)'>
+              <span className={cls('label')}>路径追踪采样</span>
+              <Segments
+                size='sm'
+                fullWidth
+                aria-label='路径追踪采样'
+                value={String(scene.pathTracerMaxSamples)}
+                options={sampleOptions}
+                onChange={(value) => scene.setPathTracerMaxSamples(Number(value))}
+              />
+            </G>
+          )}
           <Btn size='sm' variant='outline' onClick={params.reset}>
             重置参数
           </Btn>

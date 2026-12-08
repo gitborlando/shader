@@ -32,11 +32,14 @@ export const MobilePreviewPage = () => {
         const snapshot = previewSnapshotSchema.parse(await response.json())
         if (signal.aborted) return
         studio = new Studio(global)
-        studio.resolve('shaderParams').applySnapshot(snapshot)
+        studio.resolve('shaderParams').applySnapshot(snapshot, { persist: false })
         const scene = studio.resolve('scene')
         scene.setBackground(snapshot.background)
         scene.showGrid = snapshot.showGrid
         scene.showAxes = snapshot.showAxes
+        scene.pathTracing = snapshot.pathTracing
+        scene.setPathTracerMaxSamples(snapshot.pathTracerMaxSamples)
+        scene.showEnvBackground = snapshot.showEnvBackground
         setResult({ id, studio })
       } catch {
         if (!signal.aborted) setResult({ id, studio: null })
